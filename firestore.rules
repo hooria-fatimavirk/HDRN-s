@@ -1,0 +1,406 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'su92-bscbm-f26-017@superior.edu.pk';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'su92-bscbm-f26-017@superior.edu.pk' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin')
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'penName', 'handle', 'bio', 'favoriteTropes', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['admin', 'user']
+        && (!('penName' in data) || (data.penName is string && data.penName.size() >= 1 && data.penName.size() <= 80))
+        && (!('handle' in data) || (data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 40))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('favoriteTropes' in data) || (data.favoriteTropes is string && data.favoriteTropes.size() <= 160))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'handle', 'displayName', 'penName', 'bio', 'favoriteTropes', 'avatarAccent', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'displayName', 'penName', 'bio', 'favoriteTropes', 'avatarAccent', 'isPublic', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 40
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.penName is string && data.penName.size() >= 1 && data.penName.size() <= 80
+        && data.bio is string && data.bio.size() <= 500
+        && data.favoriteTropes is string && data.favoriteTropes.size() <= 160
+        && data.avatarAccent in ['crimson', 'burgundy', 'espresso', 'obsidian']
+        && data.isPublic is bool && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFollow(data, followId) {
+      return data.keys().hasAll(['id', 'followerUid', 'targetUid', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'followerUid', 'targetUid', 'isPublic', 'createdAt'])
+        && data.id is string && data.id == followId && isValidId(data.id)
+        && data.followerUid is string && isValidId(data.followerUid)
+        && data.targetUid is string && isValidId(data.targetUid)
+        && data.followerUid != data.targetUid
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidShortVideo(data, shortId) {
+      return data.keys().hasAll(['id', 'authorUid', 'authorName', 'authorHandle', 'novelId', 'novelTitle', 'caption', 'videoUrl', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'authorUid', 'authorName', 'authorHandle', 'novelId', 'novelTitle', 'caption', 'videoUrl', 'visibility', 'createdAt'])
+        && data.id is string && data.id == shortId && isValidId(data.id)
+        && data.authorUid is string && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 40
+        && data.novelId is string && data.novelId.size() >= 1 && data.novelId.size() <= 128
+        && data.novelTitle is string && data.novelTitle.size() >= 1 && data.novelTitle.size() <= 120
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 400
+        && data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 500
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatRoom(data, chatId) {
+      return data.keys().hasAll(['id', 'isGlobal', 'title', 'participants', 'lastMessage', 'lastSenderName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'isGlobal', 'title', 'participants', 'participantNames', 'lastMessage', 'lastSenderName', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == chatId && isValidId(data.id)
+        && data.isGlobal is bool
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.participants is list && data.participants.size() >= 1 && data.participants.size() <= 2
+        && data.participants[0] is string
+        && (!('participantNames' in data) || data.participantNames is map)
+        && data.lastMessage is string && data.lastMessage.size() <= 400
+        && data.lastSenderName is string && data.lastSenderName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, messageId) {
+      return data.keys().hasAll(['id', 'senderUid', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'senderUid', 'senderName', 'text', 'createdAt'])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.senderUid is string && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedItem(data, userId, novelId) {
+      return data.keys().hasAll(['novelId', 'title', 'author', 'ownerUid', 'addedAt'])
+        && data.keys().hasOnly(['novelId', 'title', 'author', 'ownerUid', 'addedAt'])
+        && data.novelId is string && data.novelId == novelId && isValidId(data.novelId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.ownerUid is string && data.ownerUid == userId && data.ownerUid == request.auth.uid
+        && data.addedAt is timestamp;
+    }
+
+    function isValidReadingProgress(data, userId, novelId) {
+      return data.keys().hasAll(['novelId', 'ownerUid', 'chapterIndex', 'lineIndex', 'updatedAt'])
+        && data.keys().hasOnly(['novelId', 'ownerUid', 'chapterIndex', 'lineIndex', 'updatedAt'])
+        && data.novelId is string && data.novelId == novelId && isValidId(data.novelId)
+        && data.ownerUid is string && data.ownerUid == userId && data.ownerUid == request.auth.uid
+        && data.chapterIndex is int && data.chapterIndex >= 0 && data.chapterIndex <= 100
+        && data.lineIndex is int && data.lineIndex >= 0 && data.lineIndex <= 5000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPersonalNovel(data, novelId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'title', 'tropes',
+          'synopsis', 'coverStyle', 'visibility', 'chapters', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'title', 'tropes',
+          'synopsis', 'coverStyle', 'visibility', 'chapters', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == novelId && isValidId(data.id)
+        && data.authorUid is string && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.tropes is string && data.tropes.size() >= 1 && data.tropes.size() <= 120
+        && data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 1200
+        && data.coverStyle in ['crimson-leather', 'burgundy-silk', 'obsidian-thorns', 'maroon-velvet']
+        && data.visibility in ['public', 'private']
+        && data.chapters is list && data.chapters.size() >= 1 && data.chapters.size() <= 15
+        && data.chapters[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceRecord(data, recordId) {
+      return data.keys().hasAll([
+          'id', 'title', 'summary', 'category', 'status', 'priority',
+          'visibility', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'author', 'summary', 'category', 'tropes', 'coverImage', 'chapterText',
+          'status', 'priority', 'visibility', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == recordId && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('author' in data) || (data.author is string && data.author.size() <= 80))
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000
+        && data.category in [
+          'Dark Romance', 'Mafia', 'Dark Academia', 'Sports Romance', 'Gothic', 'Announcement',
+          'Operations', 'Finance', 'Engineering', 'Support', 'Policy'
+        ]
+        && (!('tropes' in data) || (data.tropes is string && data.tropes.size() <= 180))
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 300))
+        && (!('chapterText' in data) || (data.chapterText is string && data.chapterText.size() <= 4000))
+        && data.status in ['active', 'pending', 'archived']
+        && data.priority in ['low', 'medium', 'high']
+        && data.visibility == 'workspace'
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrapAdmin() && incoming().role == 'admin') ||
+          (!isBootstrapAdmin() && incoming().role == 'user')
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+            && (!('email' in existing()) || existing().email != 'su92-bscbm-f26-017@superior.edu.pk' || incoming().role == 'admin')) ||
+          (isOwner(userId)
+            && ('role' in existing())
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'penName', 'handle', 'bio', 'favoriteTropes', 'email', 'updatedAt'])) ||
+          (isOwner(userId)
+            && !('role' in existing())
+            && ((isBootstrapAdmin() && incoming().role == 'admin') || (!isBootstrapAdmin() && incoming().role == 'user'))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'penName', 'handle', 'bio', 'favoriteTropes', 'email', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId) && !isBootstrapAdmin();
+
+      match /savedList/{novelId} {
+        allow get: if isValidId(userId) && isValidId(novelId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(novelId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidSavedItem(incoming(), userId, novelId)
+          && incoming().addedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(novelId) && isVerifiedUser() && isOwner(userId);
+      }
+
+      match /progress/{novelId} {
+        allow get: if isValidId(userId) && isValidId(novelId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(novelId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidReadingProgress(incoming(), userId, novelId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(novelId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidReadingProgress(incoming(), userId, novelId)
+          && incoming().novelId == existing().novelId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['chapterIndex', 'lineIndex', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(novelId) && isVerifiedUser() && isOwner(userId);
+      }
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if existing().isPublic == true || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'displayName', 'penName', 'bio', 'favoriteTropes', 'avatarAccent', 'isPublic', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+    }
+
+    match /follows/{followId} {
+      allow get: if isValidId(followId);
+      allow list: if existing().isPublic == true || (isSignedIn() && (existing().followerUid == request.auth.uid || existing().targetUid == request.auth.uid));
+      allow create: if isValidId(followId)
+        && isVerifiedUser()
+        && isValidFollow(incoming(), followId)
+        && incoming().followerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/publicProfiles/$(incoming().targetUid));
+      allow update: if false;
+      allow delete: if isValidId(followId) && isVerifiedUser() && existing().followerUid == request.auth.uid;
+    }
+
+    match /shorts/{shortId} {
+      allow get: if isValidId(shortId);
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().authorUid == request.auth.uid);
+      allow create: if isValidId(shortId)
+        && isVerifiedUser()
+        && isValidShortVideo(incoming(), shortId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(shortId) && isVerifiedUser() && existing().authorUid == request.auth.uid;
+    }
+
+    match /chats/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn() && (
+        resource == null ||
+        existing().isGlobal == true ||
+        request.auth.uid in existing().participants
+      );
+      allow list: if isSignedIn() && (existing().isGlobal == true || request.auth.uid in existing().participants);
+      allow create: if isValidId(chatId)
+        && isVerifiedUser()
+        && isValidChatRoom(incoming(), chatId)
+        && request.auth.uid in incoming().participants
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(chatId)
+        && isVerifiedUser()
+        && isValidChatRoom(incoming(), chatId)
+        && (existing().isGlobal == true || request.auth.uid in existing().participants)
+        && incoming().id == existing().id
+        && incoming().isGlobal == existing().isGlobal
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderName', 'updatedAt']);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId) && isValidId(messageId) && isSignedIn()
+          && (
+            get(/databases/$(database)/documents/chats/$(chatId)).data.isGlobal == true ||
+            request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          );
+        allow list: if isValidId(chatId) && isSignedIn()
+          && (
+            get(/databases/$(database)/documents/chats/$(chatId)).data.isGlobal == true ||
+            request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          );
+        allow create: if isValidId(chatId) && isValidId(messageId)
+          && isVerifiedUser()
+          && isValidChatMessage(incoming(), messageId)
+          && incoming().senderUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && (
+            get(/databases/$(database)/documents/chats/$(chatId)).data.isGlobal == true ||
+            request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          );
+        allow update: if false;
+        allow delete: if isValidId(chatId) && isValidId(messageId) && isVerifiedUser() && existing().senderUid == request.auth.uid;
+      }
+    }
+
+    match /personalNovels/{novelId} {
+      allow get: if isValidId(novelId) && (
+        existing().visibility == 'public' || (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().authorUid == request.auth.uid);
+      allow create: if isValidId(novelId)
+        && isVerifiedUser()
+        && isValidPersonalNovel(incoming(), novelId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(novelId)
+        && isVerifiedUser()
+        && existing().authorUid == request.auth.uid
+        && isValidPersonalNovel(incoming(), novelId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName', 'title', 'tropes', 'synopsis', 'coverStyle', 'visibility', 'chapters', 'updatedAt'
+        ]);
+      allow delete: if isValidId(novelId) && isVerifiedUser() && existing().authorUid == request.auth.uid;
+    }
+
+    match /records/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().visibility == 'workspace';
+      allow list: if isSignedIn() && existing().visibility == 'workspace';
+      allow create: if isValidId(recordId)
+        && isAdmin()
+        && isValidWorkspaceRecord(incoming(), recordId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId)
+        && isAdmin()
+        && isValidWorkspaceRecord(incoming(), recordId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'author', 'summary', 'category', 'tropes', 'coverImage', 'chapterText',
+          'status', 'priority', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+  }
+}

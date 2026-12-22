@@ -1,0 +1,25 @@
+{
+  "name": "hdrns-dark-romance",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist",
+    "lint": "node --check server.js && node --check vite.config.js && node --check src/js/main.js && node --check src/js/views.js && node --check src/js/firebase.js && node --check src/js/firestoreService.js && node --check src/js/curatedNovels.js && node --check src/js/audiobookPlayer.js && node --check src/js/neuralVoiceEngine.js && node --check src/js/manuscriptParser.js && node --check src/js/icons.js && eslint firestore.rules"
+  },
+  "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@google/genai": "^3.8.0",
+    "dotenv": "^17.2.3",
+    "eslint": "^10.16.0",
+    "express": "^4.21.2",
+    "firebase": "^13.4.0",
+    "kokoro-js": "^1.2.1",
+    "pdfjs-dist": "^6.5.438",
+    "vite": "^8.3.0"
+  }
+}

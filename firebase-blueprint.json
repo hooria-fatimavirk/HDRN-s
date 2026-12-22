@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private HDRN's reader/author/admin profile with RBAC role and PII email isolated to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "penName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "favoriteTropes": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public Instagram-style reader/author profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "penName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "favoriteTropes": { "type": "string", "maxLength": 160 },
+        "avatarAccent": { "type": "string", "enum": ["crimson", "burgundy", "espresso", "obsidian"] },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "handle", "displayName", "penName", "bio", "favoriteTropes", "avatarAccent", "isPublic", "updatedAt"]
+    },
+    "FollowRelation": {
+      "title": "FollowRelation",
+      "description": "Follow edge between two readers/authors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "followerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "followerUid", "targetUid", "isPublic", "createdAt"]
+    },
+    "ShortVideo": {
+      "title": "ShortVideo",
+      "description": "User-uploaded short video reel linked to a dark romance novel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "novelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "novelTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "authorHandle", "novelId", "novelTitle", "caption", "videoUrl", "visibility", "createdAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Real-time direct message thread or global reader lounge.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isGlobal": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "participants": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "lastSenderName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "isGlobal", "title", "participants", "lastMessage", "lastSenderName", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "SavedNovelItem": {
+      "title": "SavedNovelItem",
+      "description": "Bookmarked novel on a reader's My List shelf.",
+      "type": "object",
+      "properties": {
+        "novelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["novelId", "title", "author", "ownerUid", "addedAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Last listened chapter and line index for a novel.",
+      "type": "object",
+      "properties": {
+        "novelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterIndex": { "type": "integer" },
+        "lineIndex": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["novelId", "ownerUid", "chapterIndex", "lineIndex", "updatedAt"]
+    },
+    "PersonalNovel": {
+      "title": "PersonalNovel",
+      "description": "User-written or uploaded dark romance novel with chapters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tropes": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "synopsis": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "coverStyle": { "type": "string", "enum": ["crimson-leather", "burgundy-silk", "obsidian-thorns", "maroon-velvet"] },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "chapters": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "title", "tropes", "synopsis", "coverStyle", "visibility", "chapters", "createdAt", "updatedAt"]
+    },
+    "WorkspaceRecord": {
+      "title": "WorkspaceRecord",
+      "description": "Live HDRN's release/announcement managed in /admin and synced in real time to /user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["Dark Romance", "Mafia", "Dark Academia", "Sports Romance", "Gothic", "Announcement", "Operations", "Finance", "Engineering", "Support", "Policy"] },
+        "tropes": { "type": "string", "maxLength": 180 },
+        "coverImage": { "type": "string", "maxLength": 300 },
+        "chapterText": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["active", "pending", "archived"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "summary", "category", "status", "priority", "visibility", "createdByUid", "createdByName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user account with RBAC role isolated to owner or admin" },
+    "/users/{userId}/savedList/{novelId}": { "schema": { "$ref": "#/entities/SavedNovelItem" }, "description": "Reader's saved reading list" },
+    "/users/{userId}/progress/{novelId}": { "schema": { "$ref": "#/entities/ReadingProgress" }, "description": "Audiobook listening progress" },
+    "/publicProfiles/{userId}": { "schema": { "$ref": "#/entities/PublicProfile" }, "description": "Public Instagram-style reader profile" },
+    "/follows/{followId}": { "schema": { "$ref": "#/entities/FollowRelation" }, "description": "Follow relationships" },
+    "/shorts/{shortId}": { "schema": { "$ref": "#/entities/ShortVideo" }, "description": "User-uploaded short video reels" },
+    "/chats/{chatId}": { "schema": { "$ref": "#/entities/ChatRoom" }, "description": "Direct and global lounge chat rooms" },
+    "/chats/{chatId}/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Chat messages" },
+    "/personalNovels/{novelId}": { "schema": { "$ref": "#/entities/PersonalNovel" }, "description": "User-written and uploaded novels" },
+    "/records/{recordId}": { "schema": { "$ref": "#/entities/WorkspaceRecord" }, "description": "Live admin-managed releases synced to /user" }
+  }
+}

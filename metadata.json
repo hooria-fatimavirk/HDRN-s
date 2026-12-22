@@ -1,0 +1,6 @@
+{
+  "name": "HDRN's",
+  "description": "HDRN's — Dark romance novels, multi-voice character audiobooks with live line highlighting, Instagram-style reader & author profiles, short video reels, and real-time chats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

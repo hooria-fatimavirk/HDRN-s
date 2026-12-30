@@ -162,10 +162,9 @@ function renderFooter() {
         <div>
           <h3 class="footer-heading">Developer &amp; Owner</h3>
           <div class="footer-contact-list">
-            <div><strong style="color:var(--text-ivory);">Hooria Fatima Virk</strong></div>
-            <div>Phone: <a href="tel:03279502136">03279502136</a></div>
+            <div><strong style="color:var(--text-ivory);">Hooria Fatima Virk</strong></div
             <div>Address: Lahore, Pakistan</div>
-            <div>Email: <a href="mailto:arlink491@gmail.com">arlink491@gmail.com</a></div>
+            <div>Email: <a href="mailto:hooriafatimavirk@gmail.com">hooriafatimavirk@gmail.com</a></div>
           </div>
         </div>
 
@@ -184,7 +183,7 @@ function renderFooter() {
 
       <div class="footer-bottom">
         <span>© ${new Date().getFullYear()} HDRN's · Created &amp; Owned by Hooria Fatima Virk</span>
-        <span>Lahore, Pakistan · 03279502136 · arlink491@gmail.com</span>
+        <span>Lahore, Pakistan · hooriafatimavirk@gmail.com</span>
       </div>
     </footer>
   `;
@@ -245,7 +244,7 @@ export function renderLoginPage(state) {
         </div>
 
         <footer style="font-size:12px;color:var(--text-muted);">
-          Hooria Fatima Virk · 03279502136 · Lahore, Pakistan · arlink491@gmail.com
+          Hooria Fatima Virk · Lahore, Pakistan · hooriafatimavirk@gmail.com
         </footer>
       </section>
 
